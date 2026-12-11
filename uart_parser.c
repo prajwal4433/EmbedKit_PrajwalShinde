@@ -2,17 +2,15 @@
 #include <stdint.h>
 #include <string.h>
 
-/* UART Frame Parser */
+#define SOF_BYTE           0xAA
+#define MAX_PAYLOAD_SIZE     16
+#define DEFAULT_TIMEOUT_MS    50
 
-#define SOF_BYTE              0xAAU
-#define MAX_PAYLOAD_SIZE      16U
-#define DEFAULT_TIMEOUT_MS    50U
-
-#define PARSER_WAIT_SOF       0U
-#define PARSER_RECEIVE_CMD    1U
-#define PARSER_RECEIVE_LEN    2U
-#define PARSER_RECEIVE_DATA   3U
-#define PARSER_RECEIVE_CHECK  4U
+#define PARSER_WAIT_SOF    0
+#define PARSER_RECEIVE_CMD  1
+#define PARSER_RECEIVE_LEN  2
+#define PARSER_RECEIVE_DATA 3
+#define PARSER_RECEIVE_CHECK 4
 
 typedef struct
 {
@@ -30,25 +28,23 @@ UART_ParserTypeDef uart_parser;
 
 static void UART_Parser_Reset(void)
 {
-    uart_parser.state = PARSER_WAIT_SOF;
-    uart_parser.cmd = 0U;
-    uart_parser.len = 0U;
-    uart_parser.data_count = 0U;
-    uart_parser.checksum = 0U;
+    uart_parser.state =PARSER_WAIT_SOF;
+    uart_parser.cmd= 0;
+    uart_parser.len=0;
+    uart_parser.data_count=0;
+    uart_parser.checksum=0;
 }
 
 void UART_Parser_Init(uint32_t timeout_ms)
-{
-    memset(&uart_parser, 0, sizeof(uart_parser));
-    uart_parser.timeout_ms = timeout_ms;
+{    memset(&uart_parser,0,sizeof(uart_parser));
+    uart_parser.timeout_ms =timeout_ms;
     UART_Parser_Reset();
 }
 
 int8_t UART_Parser_FeedByte(uint8_t rx_data, uint32_t current_time)
 {
-    /* Timeout check must be done before processing current byte */
-    if ((uart_parser.state != PARSER_WAIT_SOF) &&
-        (uart_parser.timeout_ms != 0U))
+    if ((uart_parser.state!= PARSER_WAIT_SOF) &&
+        (uart_parser.timeout_ms !=0))
     {
         if ((current_time - uart_parser.last_byte_time) > uart_parser.timeout_ms)
         {
@@ -68,10 +64,10 @@ int8_t UART_Parser_FeedByte(uint8_t rx_data, uint32_t current_time)
             break;
 
         case PARSER_RECEIVE_CMD:
-            uart_parser.cmd = rx_data;
-            uart_parser.checksum = rx_data;
+            uart_parser.cmd =rx_data;
+            uart_parser.checksum =rx_data;
             uart_parser.state = PARSER_RECEIVE_LEN;
-            uart_parser.last_byte_time = current_time;
+            uart_parser.last_byte_time =current_time;
             break;
 
         case PARSER_RECEIVE_LEN:
@@ -83,10 +79,10 @@ int8_t UART_Parser_FeedByte(uint8_t rx_data, uint32_t current_time)
 
             uart_parser.len = rx_data;
             uart_parser.checksum ^= rx_data;
-            uart_parser.data_count = 0U;
+            uart_parser.data_count = 0;
             uart_parser.last_byte_time = current_time;
 
-            if (uart_parser.len == 0U)
+            if (uart_parser.len == 0)
             {
                 uart_parser.state = PARSER_RECEIVE_CHECK;
             }
@@ -214,8 +210,8 @@ int main(void)
     printf("Note: XOR of 01 ^ 03 ^ 10 ^ 20 ^ 30 is 02, not 22.\n");
     UART_Parser_Init(DEFAULT_TIMEOUT_MS);
     {
-        uint8_t data[] = {0xAAU, 0x01U, 0x03U, 0x10U, 0x20U, 0x30U, 0x02U};
-        uint32_t time[] = {0U, 5U, 10U, 15U, 20U, 25U, 30U};
+        uint8_t data[] = {0xAA,0x01,0x03,0x10,0x20,0x30,0x02};
+        uint32_t time[] = {0,5,10,15,20,25,30};
         memcpy(rx_buffer, data, sizeof(data));
         memcpy(time_buffer, time, sizeof(time));
         data_length = (uint16_t)(sizeof(data) / sizeof(data[0]));
@@ -225,10 +221,8 @@ int main(void)
     printf("\nTEST 2: TIMEOUT MID-FRAME AND RECOVERY\n");
     UART_Parser_Init(DEFAULT_TIMEOUT_MS);
     {
-        uint8_t data[] = {0xAAU, 0x01U, 0x03U, 0x10U, 0x10U,
-                          0xAAU, 0x05U, 0x01U, 0x7FU, 0x7BU};
-        uint32_t time[] = {0U, 5U, 10U, 15U, 200U,
-                           200U, 205U, 210U, 215U, 220U};
+        uint8_t data[] = {0xAA,0x01,0x03,0x10,0x10,0xAA,0x05,0x01,0x7F,0x7B};
+        uint32_t time[] = {0,5,10,15,200,200,205,210,215,220};
         memcpy(rx_buffer, data, sizeof(data));
         memcpy(time_buffer, time, sizeof(time));
         data_length = (uint16_t)(sizeof(data) / sizeof(data[0]));
@@ -238,26 +232,22 @@ int main(void)
     printf("\nTEST 3: TWO VALID FRAMES BACK-TO-BACK\n");
     UART_Parser_Init(DEFAULT_TIMEOUT_MS);
     {
-        uint8_t data[] = {0xAAU, 0x03U, 0x01U, 0x55U, 0x57U,
-                          0xAAU, 0x04U, 0x02U, 0xAAU, 0xBBU, 0x17U};
-        uint32_t time[] = {0U, 5U, 10U, 15U, 20U,
-                           25U, 30U, 35U, 40U, 45U, 50U};
+        uint8_t data[] = {0xAA,0x03,0x01,0x55,0x57,0xAA,0x04,0x02,0xAA, 0xBB,0x17};
+        uint32_t time[] = {0,5,10,15,20U,25,30,35,40,45,50};
         memcpy(rx_buffer, data, sizeof(data));
         memcpy(time_buffer, time, sizeof(time));
         data_length = (uint16_t)(sizeof(data) / sizeof(data[0]));
     }
-    UART_FeedData(rx_buffer, time_buffer, data_length);
+    UART_FeedData(rx_buffer,time_buffer, data_length);
 
     printf("\nTEST 4: TIMEOUT DISABLED\n");
     UART_Parser_Init(0U);
     {
-        uint8_t data[] = {0xAAU, 0x01U, 0x03U, 0x10U, 0x10U,
-                          0xAAU, 0x05U, 0x01U, 0x7FU, 0x7BU};
-        uint32_t time[] = {0U, 5U, 10U, 15U, 200U,
-                           200U, 205U, 210U, 215U, 220U};
-        memcpy(rx_buffer, data, sizeof(data));
-        memcpy(time_buffer, time, sizeof(time));
-        data_length = (uint16_t)(sizeof(data) / sizeof(data[0]));
+        uint8_t data[] = {0xAA,0x01,0x03,0x10,0x10,0xAA,0x05,0x01,0x7F,0x7B};
+        uint32_t time[] = {0,5,10,15,200,200,205,210,215,220};
+        memcpy(rx_buffer,data,sizeof(data));
+        memcpy(time_buffer,time,sizeof(time));
+        data_length = (uint16_t)(sizeof(data)/sizeof(data[0]));
     }
     UART_FeedData(rx_buffer, time_buffer, data_length);
     printf("Timeout is disabled, so no timeout reset was performed.\n");
